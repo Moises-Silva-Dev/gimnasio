@@ -14,7 +14,8 @@ import {
   mdiServer,          
   mdiClipboardFlow,    
   mdiCertificate, 
-  mdiDumbbell     
+  mdiDumbbell,
+  mdiBellAlert
 } from "@mdi/js";
 
 export default [
@@ -55,7 +56,13 @@ export default [
         label: "Permisos",
         icon: mdiKeyChain,
         role: "Admin",
-      }, 
+      },
+      {
+        route: "notifications.index",
+        label: "Notificaciones",
+        icon: mdiBellAlert,
+        role: "Admin",
+      },
     ],
   },
  {
