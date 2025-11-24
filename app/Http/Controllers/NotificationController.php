@@ -6,22 +6,42 @@ use App\Models\Notification;
 use App\Models\Gym;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
+use App\Mail\CustomNotificationMail;
 
 class NotificationController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
+        $search = $request->input('search');
+
         $notifications = Notification::with(['gym', 'user'])
-            ->paginate(15);
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                      ->orWhere('message', 'like', "%{$search}%")
+                      ->orWhere('type', 'like', "%{$search}%")
+                      ->orWhereHas('gym', function ($gymQuery) use ($search) {
+                          $gymQuery->where('name', 'like', "%{$search}%");
+                      })
+                      ->orWhereHas('user', function ($userQuery) use ($search) {
+                          $userQuery->where('name', 'like', "%{$search}%");
+                      });
+                });
+            })
+            ->orderBy('created_at', 'desc')
+            ->paginate(8)
+            ->withQueryString();
 
         return Inertia::render('Security/Notification/Index', [
             'notifications' => $notifications,
             'titulo' => 'Notificaciones',
             'routeName' => 'notifications.',
+            'filters' => $request->only(['search']),
         ]);
     }
 
@@ -31,13 +51,11 @@ class NotificationController extends Controller
     public function create()
     {
         $gyms = Gym::all();
-        $users = User::all();
 
         return Inertia::render('Security/Notification/Create', [
             'titulo' => 'Crear Notificación',
             'routeName' => 'notifications.',
             'gyms' => $gyms,
-            'users' => $users,
         ]);
     }
 
@@ -55,10 +73,22 @@ class NotificationController extends Controller
             'read' => 'boolean',
         ]);
 
-        Notification::create($validated);
+        $notification = Notification::create($validated);
+
+        // Enviar email si el tipo es 'email'
+        if ($notification->type === 'email') {
+            try {
+                $notification->load(['user', 'gym']);
+                Mail::to($notification->user->email)
+                    ->send(new CustomNotificationMail($notification));
+            } catch (\Exception $e) {
+                return redirect()->route('notifications.index')
+                    ->with('error', 'Notificación creada pero hubo un error al enviar el email: ' . $e->getMessage());
+            }
+        }
 
         return redirect()->route('notifications.index')
-            ->with('success', 'Notificación creada exitosamente');
+            ->with('success', 'Notificación creada exitosamente' . ($notification->type === 'email' ? ' y email enviado' : '') . ' exitosamente');
     }
 
     /**
@@ -81,14 +111,12 @@ class NotificationController extends Controller
     {
         $notification->load(['gym', 'user']);
         $gyms = Gym::all();
-        $users = User::all();
 
         return Inertia::render('Security/Notification/Edit', [
             'notification' => $notification,
             'titulo' => 'Editar Notificación',
             'routeName' => 'notifications.',
             'gyms' => $gyms,
-            'users' => $users,
         ]);
     }
 
@@ -107,6 +135,18 @@ class NotificationController extends Controller
         ]);
 
         $notification->update($validated);
+        
+        // Enviar email si el tipo es 'email'
+        if ($notification->type === 'email') {
+            try {
+                $notification->load(['user', 'gym']);
+                Mail::to($notification->user->email)
+                    ->send(new CustomNotificationMail($notification));
+            } catch (\Exception $e) {
+                return redirect()->route('notifications.index')
+                    ->with('error', 'Notificación creada pero hubo un error al enviar el email: ' . $e->getMessage());
+            }
+        }
 
         return redirect()->route('notifications.index')
             ->with('success', 'Notificación actualizada exitosamente');

@@ -24,15 +24,6 @@ const filters = ref({
     search: props.filters?.search ?? '',
 })
 
-const getTypeColor = (type) => {
-    const colors = {
-        'email': 'info',
-        'whatsapp': 'success',
-        'system': 'warning',
-    };
-    return colors[type] || 'info';
-};
-
 const getTypeBadge = (type) => {
     const badges = {
         'email': '📧 Email',
@@ -77,7 +68,8 @@ const marcarComoLeida = (notification) => {
             <BaseButton :href="route(`${props.routeName}create`)" color="warning" label="Crear" :icon="mdiPlus" />
         </SectionTitleLineWithButton>
 
-        <SearchBar v-model="filters.search" :routeName="routeName" placeholder="Buscar notificaciones..." />
+        <SearchBar v-model="filters.search" :routeName="routeName"
+            placeholder="Buscar por titulo, usuario, gimnasio..." />
 
         <NotificationBar v-if="$page.props.flash.success" color="success" :icon="mdiInformation" :outline="false">
             {{ $page.props.flash.success }}
@@ -109,10 +101,8 @@ const marcarComoLeida = (notification) => {
                 <tbody>
                     <tr v-for="notification in notifications.data" :key="notification.id">
                         <td class="border-b-0 lg:w-6 before:hidden">
-                            <div
-                                v-if="notification.read"
-                                class="inline-flex justify-center items-center w-6 h-6 text-gray-500"
-                            >
+                            <div v-if="notification.read"
+                                class="inline-flex justify-center items-center w-6 h-6 text-gray-500">
                                 ✓
                             </div>
                             <div v-else class="inline-flex justify-center items-center w-6 h-6 text-yellow-500">
@@ -129,7 +119,13 @@ const marcarComoLeida = (notification) => {
                             <strong>{{ notification.title }}</strong>
                         </td>
                         <td data-label="Tipo">
-                            <span :class="`px-2 py-1 rounded text-white text-sm bg-${getTypeColor(notification.type)}-500`">
+                            <span
+                                class="px-2 py-1 rounded text-white text-sm font-medium inline-flex items-center gap-1"
+                                :class="{
+                                    'bg-blue-500': notification.type === 'email',
+                                    'bg-green-500': notification.type === 'whatsapp',
+                                    'bg-yellow-500': notification.type === 'system'
+                                }">
                                 {{ getTypeBadge(notification.type) }}
                             </span>
                         </td>
@@ -138,37 +134,23 @@ const marcarComoLeida = (notification) => {
                             <span v-else class="text-yellow-600 font-semibold">No leída</span>
                         </td>
                         <td data-label="Fecha Creación">
-                            {{ new Date(notification.created_at).toLocaleDateString('es-ES') }}
+                            {{ notification.created_at_formatted.diff }}
                         </td>
                         <td class="before:hidden space-x-2">
                             <BaseButtons type="justify-start lg:justify-end" no-wrap>
-                                <BaseButton
-                                    color="success"
-                                    :icon="mdiEye"
-                                    small
-                                    :href="route(`${props.routeName}show`, notification.id)"
-                                />
-                                <BaseButton
-                                    color="warning"
-                                    :icon="mdiPencil"
-                                    small
-                                    :href="route(`${props.routeName}edit`, notification.id)"
-                                />
-                                <BaseButton
-                                    color="danger"
-                                    :icon="mdiDeleteOutline"
-                                    small
-                                    @click="eliminarNotificacion(notification.id)"
-                                />
+                                <BaseButton color="success" :icon="mdiEye" small
+                                    :href="route(`${props.routeName}show`, notification.id)" />
+                                <BaseButton color="warning" :icon="mdiPencil" small
+                                    :href="route(`${props.routeName}edit`, notification.id)" />
+                                <BaseButton color="danger" :icon="mdiDeleteOutline" small
+                                    @click="eliminarNotificacion(notification.id)" />
                             </BaseButtons>
                         </td>
                     </tr>
                 </tbody>
             </table>
+            <Pagination :links="notifications.links" :currentPage="notifications.current_page"
+                :total="notifications.last_page" />
         </CardBox>
-
-        <div v-if="notifications.data.length > 0" class="mt-6">
-            <Pagination :links="notifications.links" />
-        </div>
     </LayoutMain>
 </template>

@@ -12,11 +12,10 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
-
-        // Ejecutar el comando todos los días a las 8:30 AM
-        // $schedule->command('documents:send-licitacion-reminder')->dailyAt('08:30');
-  
+        // Procesar membresías vencidas diariamente a las 8:00 AM
+        $schedule->command('memberships:check-expirations')
+                 ->dailyAt('08:00')
+                 ->timezone('America/Mexico_City');
     }
 
     /**
