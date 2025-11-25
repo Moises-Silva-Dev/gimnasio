@@ -38,6 +38,7 @@ public function handle()
         ->where('notified_7_days', false)
         ->get();
 
+
     foreach ($sevenDays as $membership) {
 
         // Crear notificación en la BD
@@ -45,7 +46,7 @@ public function handle()
             'gym_id' => $membership->gym_id,
             'user_id' => $membership->user_id,
             'title' => 'Tu membresía vence pronto',
-            'message' => 'Tu membresía vence el día '.$membership->end_date,
+            'message' => 'Tu membresía vence el día ' . \Carbon\Carbon::parse($membership->end_date)->translatedFormat('j \d\e F \d\e Y'),
             'type' => 'email',
         ]);
 
@@ -68,7 +69,7 @@ public function handle()
             'gym_id' => $membership->gym_id,
             'user_id' => $membership->user_id,
             'title' => 'Tu membresía vence hoy',
-            'message' => 'Tu membresía vence hoy '.$today,
+            'message' => 'Tu membresía vence hoy ' . \Carbon\Carbon::parse($today)->translatedFormat('j \d\e F \d\e Y'),
             'type' => 'email',
         ]);
 
