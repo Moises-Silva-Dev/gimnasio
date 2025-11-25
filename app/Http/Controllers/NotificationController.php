@@ -19,8 +19,13 @@ class NotificationController extends Controller
     {
         $search = $request->input('search');
         $user = $request->user();
+        $activeRole = session('active_role');
 
-        $notifications = Notification::with(['gym', 'user'])        
+        $notifications = Notification::with(['gym', 'user'])
+            // Filtrar por rol: Admin ve todas, Member solo las suyas
+            ->when($activeRole !== 'Admin', function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('title', 'like', "%{$search}%")
