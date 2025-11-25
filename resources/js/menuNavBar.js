@@ -33,6 +33,12 @@ export default [
     ],
   },
   {
+    icon: mdiBell,
+    label: 'Notificaciones',
+    isDesktopNoLabel: true,
+    isNotifications: true,
+  },
+  {
     icon: mdiThemeLightDark,
     label: 'Light/Dark',
     isDesktopNoLabel: true,

@@ -18,8 +18,9 @@ class NotificationController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $user = $request->user();
 
-        $notifications = Notification::with(['gym', 'user'])
+        $notifications = Notification::with(['gym', 'user'])        
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('title', 'like', "%{$search}%")
@@ -161,5 +162,42 @@ class NotificationController extends Controller
 
         return redirect()->route('notifications.index')
             ->with('success', 'Notificación eliminada exitosamente');
+    }
+    /**
+     * Get notifications for the authenticated user.
+     */
+    public function getUserNotifications(Request $request)
+    {
+        $user = $request->user();
+        
+        $notifications = Notification::where('user_id', $user->id)
+            ->with(['gym'])
+            ->orderBy('created_at', 'desc')
+            ->limit(10)
+            ->get();
+
+        $unreadCount = Notification::where('user_id', $user->id)
+            ->where('read', false)
+            ->count();
+
+        return response()->json([
+            'notifications' => $notifications,
+            'unread_count' => $unreadCount,
+        ]);
+    }
+
+    /**
+     * Mark notification as read.
+     */
+    public function markAsRead(Notification $notification)
+    {
+        // Verificar que la notificación pertenece al usuario autenticado
+        if ($notification->user_id !== auth()->id()) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $notification->update(['read' => true]);
+
+        return response()->json(['success' => true]);
     }
 }

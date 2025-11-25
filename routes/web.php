@@ -70,6 +70,13 @@ Route::middleware('auth')->group(function () {
 
     // Notifications
     Route::resource('notifications', controller: NotificationController::class);
+    
+    // Rutas adicionales para Notifications
+    Route::get('/notifications/user/list', [NotificationController::class, 'getUserNotifications'])
+        ->name('notifications.user');
+    
+    Route::post('/notifications/{notification}/mark-read', [NotificationController::class, 'markAsRead'])
+        ->name('notifications.mark-read');
 });
 
 require __DIR__ . '/auth.php';
