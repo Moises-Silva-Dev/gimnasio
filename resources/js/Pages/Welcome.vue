@@ -76,9 +76,9 @@ const submit = () => {
       <div class="login-card">
 
         <div class="logo-container">
-          <center>
+          <div style="text-align: center;">
             <img src="/img/Gym.png" alt="Logo Gym" class="gym-logo" />
-          </center>
+          </div>
           <h2 class="mt-4">Acceso Miembros</h2>
         </div>
 
